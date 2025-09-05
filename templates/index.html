@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard de Vendas - PAG</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=4">
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Header -->
+        <header class="dashboard-header">
+            <div class="header-content">
+                <h1 class="dashboard-title">
+                    <i class="fas fa-chart-line"></i>
+                    Dashboard de Vendas
+                </h1>
+                <div class="header-info">
+                    <span class="period-info">Período: <span id="currentPeriod">--</span></span>
+                    <span class="supervisor-info" id="supervisorInfo" style="display: none;">
+                        Supervisores: <span id="supervisorCount">0</span>
+                    </span>
+                    <span class="last-update">Última atualização: <span id="lastUpdate">--</span></span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Filtros -->
+        <section class="filters-section">
+            <div class="filters-container">
+                <div class="filter-group">
+                    <label for="mesAno">Período:</label>
+                    <div class="custom-dropdown" id="mesAnoDropdown">
+                        <div class="dropdown-trigger" onclick="dashboard.toggleDropdown('mesAno')">
+                            <span class="dropdown-text" id="mesAnoText">Selecione o mês...</span>
+                            <i class="fas fa-chevron-down dropdown-arrow"></i>
+                        </div>
+                        <div class="dropdown-content" id="mesAnoContent">
+                            <div class="dropdown-search">
+                                <input type="text" placeholder="Buscar mês..." id="mesAnoSearch" onkeyup="dashboard.filterDropdown('mesAno', this.value)">
+                            </div>
+                            <div class="dropdown-options" id="mesAnoOptions">
+                                <!-- Opções serão carregadas dinamicamente -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="filter-group">
+                    <label for="supervisor">Supervisor:</label>
+                    <div class="custom-dropdown" id="supervisorDropdown">
+                        <div class="dropdown-trigger" onclick="dashboard.toggleDropdown('supervisor')">
+                            <span class="dropdown-text" id="supervisorText">Selecione supervisores...</span>
+                            <i class="fas fa-chevron-down dropdown-arrow"></i>
+                        </div>
+                        <div class="dropdown-content" id="supervisorContent">
+                            <div class="dropdown-search">
+                                <input type="text" placeholder="Buscar supervisor..." id="supervisorSearch" onkeyup="dashboard.filterDropdown('supervisor', this.value)">
+                            </div>
+                            <div class="dropdown-actions">
+                                <button type="button" class="btn-select-all" onclick="dashboard.selectAll('supervisor')">
+                                    <i class="fas fa-check-double"></i> Selecionar Todos
+                                </button>
+                                <button type="button" class="btn-clear-all" onclick="dashboard.clearAll('supervisor')">
+                                    <i class="fas fa-times"></i> Limpar
+                                </button>
+                            </div>
+                            <div class="dropdown-options" id="supervisorOptions">
+                                <!-- Opções serão carregadas dinamicamente -->
+                            </div>
+                        </div>
+                    </div>
+                    <div class="selected-items" id="selectedSupervisors">
+                        <span class="placeholder">Nenhum supervisor selecionado</span>
+                    </div>
+                </div>
+                
+                <div class="filter-group">
+                    <label for="fornecedor">Fornecedor:</label>
+                    <div class="custom-dropdown" id="fornecedorDropdown">
+                        <div class="dropdown-trigger" onclick="dashboard.toggleDropdown('fornecedor')">
+                            <span class="dropdown-text" id="fornecedorText">Todos os fornecedores</span>
+                            <i class="fas fa-chevron-down dropdown-arrow"></i>
+                        </div>
+                        <div class="dropdown-content" id="fornecedorContent">
+                            <div class="dropdown-search">
+                                <input type="text" placeholder="Buscar fornecedor..." id="fornecedorSearch" onkeyup="dashboard.filterDropdown('fornecedor', this.value)">
+                            </div>
+                            <div class="dropdown-options" id="fornecedorOptions">
+                                <!-- Opções serão carregadas dinamicamente -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="filter-group">
+                    <label for="filial">Filial:</label>
+                    <div class="custom-dropdown" id="filialDropdown">
+                        <div class="dropdown-trigger" onclick="dashboard.toggleDropdown('filial')">
+                            <span class="dropdown-text" id="filialText">Todas as filiais</span>
+                            <i class="fas fa-chevron-down dropdown-arrow"></i>
+                        </div>
+                        <div class="dropdown-content" id="filialContent">
+                            <div class="dropdown-options" id="filialOptions">
+                                <div class="dropdown-option" onclick="dashboard.selectOption('filial', '', 'Todas as filiais')">
+                                    <input type="radio" name="filial" value="" id="filial_all" checked>
+                                    <label for="filial_all">Todas as filiais</label>
+                                </div>
+                                <div class="dropdown-option" onclick="dashboard.selectOption('filial', '1', 'Filial 1')">
+                                    <input type="radio" name="filial" value="1" id="filial_1">
+                                    <label for="filial_1">Filial 1</label>
+                                </div>
+                                <div class="dropdown-option" onclick="dashboard.selectOption('filial', '98', 'Filial 98')">
+                                    <input type="radio" name="filial" value="98" id="filial_98">
+                                    <label for="filial_98">Filial 98</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="filter-group">
+                    <button id="btnFiltrar" class="btn-primary">
+                        <i class="fas fa-filter"></i>
+                        Filtrar
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- KPIs Cards -->
+        <section class="kpis-section">
+            <div class="kpis-container">
+                <div class="kpi-card">
+                    <div class="kpi-icon">
+                        <i class="fas fa-coins"></i>
+                    </div>
+                    <div class="kpi-content">
+                        <h3 class="kpi-title">Total Vendido</h3>
+                        <div class="kpi-value" id="totalVendido">--</div>
+                        <div class="kpi-comparison" id="totalVendidoComparison" style="display: none;">
+                            <span class="comparison-value" id="totalVendidoVariacao">--</span>
+                            <i class="comparison-icon" id="totalVendidoIcon"></i>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="kpi-card">
+                    <div class="kpi-icon">
+                        <i class="fas fa-receipt"></i>
+                    </div>
+                    <div class="kpi-content">
+                        <h3 class="kpi-title">Ticket Médio</h3>
+                        <div class="kpi-value" id="ticketMedio">--</div>
+                        <div class="kpi-comparison" id="ticketMedioComparison" style="display: none;">
+                            <span class="comparison-value" id="ticketMedioVariacao">--</span>
+                            <i class="comparison-icon" id="ticketMedioIcon"></i>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="kpi-card">
+                    <div class="kpi-icon">
+                        <i class="fas fa-boxes"></i>
+                    </div>
+                    <div class="kpi-content">
+                        <h3 class="kpi-title">Mix Produtos</h3>
+                        <div class="kpi-value" id="mixProdutos">--</div>
+                        <div class="kpi-comparison" id="mixProdutosComparison" style="display: none;">
+                            <span class="comparison-value" id="mixProdutosVariacao">--</span>
+                            <i class="comparison-icon" id="mixProdutosIcon"></i>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="kpi-card">
+                    <div class="kpi-icon">
+                        <i class="fas fa-chart-line"></i>
+                    </div>
+                    <div class="kpi-content">
+                        <h3 class="kpi-title">Margem Geral</h3>
+                        <div class="kpi-value" id="margemGeral">--</div>
+                        <div class="kpi-comparison" id="margemGeralComparison" style="display: none;">
+                            <span class="comparison-value" id="margemGeralVariacao">--</span>
+                            <i class="comparison-icon" id="margemGeralIcon"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="kpi-card">
+                    <div class="kpi-icon">
+                        <i class="fas fa-trophy"></i>
+                    </div>
+                    <div class="kpi-content">
+                        <h3 class="kpi-title">Maior Vendedor</h3>
+                        <div class="kpi-value" id="maiorVendedor">--</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Área de Detalhes -->
+        <section class="details-section">
+            <div class="details-container">
+                <!-- Coluna 1: Produtos -->
+                <div class="detail-column">
+                    <div class="column-header">
+                        <h2 class="column-title">
+                            <i class="fas fa-shopping-cart"></i>
+                            Produtos Mais Vendidos
+                        </h2>
+                        <div class="search-container">
+                            <i class="fas fa-search search-icon"></i>
+                            <input type="text" id="searchProdutos" class="search-input" placeholder="Buscar produto..." onkeyup="dashboard.filterTable('produtos', this.value)">
+                        </div>
+                    </div>
+                    <div class="column-content">
+                        <div class="table-container">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Produto</th>
+                                        <th>Vendido</th>
+                                        <th>Margem</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="produtosTable">
+                                    <tr>
+                                        <td colspan="3" class="loading">Carregando dados...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="column-footer">
+                            <div class="total-row">
+                                <span class="total-label">Total:</span>
+                                <span id="totalProdutos" class="total-value">--</span>
+                                <span id="margemTotalProdutos" class="total-margem">--</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Coluna 2: Fornecedores -->
+                <div class="detail-column">
+                    <div class="column-header">
+                        <h2 class="column-title">
+                            <i class="fas fa-truck"></i>
+                            Maiores Fornecedores
+                        </h2>
+                        <div class="search-container">
+                            <i class="fas fa-search search-icon"></i>
+                            <input type="text" id="searchFornecedores" class="search-input" placeholder="Buscar fornecedor..." onkeyup="dashboard.filterTable('fornecedores', this.value)">
+                        </div>
+                    </div>
+                    <div class="column-content">
+                        <div class="table-container">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Fornecedor</th>
+                                        <th>Faturamento</th>
+                                        <th>Margem</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="fornecedoresTable">
+                                    <tr>
+                                        <td colspan="3" class="loading">Carregando dados...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Coluna 3: Vendedores -->
+                <div class="detail-column">
+                    <div class="column-header">
+                        <h2 class="column-title">
+                            <i class="fas fa-users"></i>
+                            Maiores Vendedores
+                        </h2>
+                        <div class="search-container">
+                            <i class="fas fa-search search-icon"></i>
+                            <input type="text" id="searchVendedores" class="search-input" placeholder="Buscar vendedor..." onkeyup="dashboard.filterTable('vendedores', this.value)">
+                        </div>
+                    </div>
+                    <div class="column-content">
+                        <div class="table-container">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Vendedor</th>
+                                        <th>Faturamento</th>
+                                        <th>Margem</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="vendedoresTable">
+                                    <tr>
+                                        <td colspan="3" class="loading">Carregando dados...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Loading Overlay -->
+        <div id="loadingOverlay" class="loading-overlay">
+            <div class="loading-spinner">
+                <i class="fas fa-spinner fa-spin"></i>
+                <p>Carregando dados...</p>
+            </div>
+        </div>
+
+        <!-- Modal de Detalhes -->
+        <div id="detailsModal" class="modal-overlay">
+            <div class="modal-container">
+                <div class="modal-header">
+                    <h2 class="modal-title" id="modalTitle">
+                        <i class="fas fa-info-circle"></i>
+                        Detalhes
+                    </h2>
+                    <div class="modal-actions">
+                        <button class="btn-refresh" onclick="dashboard.refreshModalData()" title="Atualizar dados">
+                            <i class="fas fa-sync-alt"></i>
+                        </button>
+                        <button class="modal-close" onclick="dashboard.closeModal()">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="modal-content">
+                    <div class="detail-section">
+                        <h3 class="detail-section-title">Informações Gerais</h3>
+                        <div class="detail-grid" id="modalGeneralInfo">
+                            <!-- Informações gerais serão carregadas aqui -->
+                        </div>
+                    </div>
+                    
+                    <div class="detail-section">
+                        <h3 class="detail-section-title">Métricas de Performance</h3>
+                        <div class="metrics-grid" id="modalMetrics">
+                            <!-- Métricas serão carregadas aqui -->
+                        </div>
+                    </div>
+                    
+                    <div class="detail-section" id="estoqueSection" style="display: none;">
+                        <h3 class="detail-section-title">Estoque Atual</h3>
+                        <div class="estoque-grid" id="modalEstoque">
+                            <!-- Dados de estoque serão carregados aqui -->
+                        </div>
+                    </div>
+                    
+                    <div class="detail-section" id="produtosVendidosSection" style="display: none;">
+                        <h3 class="detail-section-title">Produtos Vendidos no Período</h3>
+                        <div class="table-container">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Produto</th>
+                                        <th>Faturamento</th>
+                                        <th>Margem</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="modalProdutosVendidos">
+                                    <!-- Produtos vendidos serão carregados aqui -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn-secondary" onclick="dashboard.closeModal()">
+                        <i class="fas fa-times"></i>
+                        Fechar
+                    </button>
+                    <button class="btn-primary" onclick="dashboard.exportDetails()">
+                        <i class="fas fa-download"></i>
+                        Exportar Detalhes
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/dashboard.js') }}?v=4"></script>
+</body>
+</html>
